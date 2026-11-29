@@ -161,10 +161,13 @@ jobs:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+      # Pinned, and newer than the other jobs' install-action: 0.21.2, which
+      # v2.62.45 installs, cannot parse an advisory scored with CVSS 4.0
+      # (RUSTSEC-2026-0554), and fails on the whole database.
       - name: "Install cargo audit"
-        uses: https://github.com/taiki-e/install-action@81ee1d48d9194cdcab880cbdc7d36e87d39874cb # v2.62.45
+        uses: https://github.com/taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: cargo-audit
+          tool: cargo-audit@0.23.0
       - run: cargo audit
 
   pre-commit:
