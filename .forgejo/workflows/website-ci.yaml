@@ -5,10 +5,17 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - ".forgejo/workflows/website-ci.yaml"
   pull_request:
     paths:
       - "website/**"
+      - ".forgejo/workflows/website-ci.yaml"
   workflow_dispatch:
+
+# A newer push to the same branch supersedes the run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -16,9 +23,12 @@ defaults:
     working-directory: website
 
 jobs:
+  # On the homelab cluster's runners (homelab-infra's ADR 0042): a
+  # single-use pod with Node and git, where steps run as an unprivileged
+  # user. setup-bun puts Bun in the runner's tool cache, which is the job's
+  # own, and the runners keep no action cache.
   build:
-    runs-on: docker
-    container: node:24-trixie
+    runs-on: k8s
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -27,6 +37,7 @@ jobs:
       - uses: https://github.com/oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
         with:
           bun-version-file: "website/.bun-version"
+          no-cache: true
 
       - run: bun install --frozen-lockfile
 
